@@ -155,7 +155,9 @@ For a new version `1.0.X`:
    the next `versionCode` before it goes to Production — never promote a
    test-ads build.
 6. App Store Connect: answer Missing Compliance = No, attach build to
-   Cubist core group.
+   Cubist core group. Before Add for Review, check App Information for
+   unanswered Age Rating / App Compliance questions (Apple adds new ones;
+   editable only while a version is being prepared).
 7. Play Console: write release notes, start rollout to Internal track.
 
 **Why testers get test ads:** testing-track testers (Testers Community,
