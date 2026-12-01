@@ -19,7 +19,7 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         // versionCode must increase on every Play upload. versionName is the
         // human-readable label users see in the Play listing.
-        versionCode 8
+        versionCode 9
         versionName "1.0.11"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
