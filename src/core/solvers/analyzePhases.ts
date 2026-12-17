@@ -2,6 +2,8 @@ import type { ICube } from '../cube/ICube';
 import type { Move } from '../cube/moves';
 
 export interface SolutionPhase {
+  /** Stable id; the UI translates the name and hint from it. */
+  id: 'setup' | 'finish';
   /** Move index (0-based) where this phase BEGINS (inclusive). */
   start: number;
   /** Move index where this phase ENDS (inclusive). */
@@ -54,6 +56,7 @@ export function analyzeSolutionPhases(
   const phases: SolutionPhase[] = [];
   if (hasPhase1) {
     phases.push({
+      id: 'setup',
       start: 0,
       end: firstPhase2 - 1,
       name: 'Set-up',
@@ -62,6 +65,7 @@ export function analyzeSolutionPhases(
   }
   if (hasPhase2) {
     phases.push({
+      id: 'finish',
       start: firstPhase2,
       end: solution.length - 1,
       name: 'Finish',

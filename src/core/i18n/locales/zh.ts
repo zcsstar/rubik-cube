@@ -74,6 +74,10 @@ export const zh: Messages = {
   'player.aria.prev': '上一步',
   'player.aria.next': '下一步',
   'player.step': '步骤',
+  'solve.phase.setup': '整理',
+  'solve.phase.setup.hint': '先调好各块的朝向,把魔方整理成一个规整的中间状态。',
+  'solve.phase.finish': '收尾',
+  'solve.phase.finish.hint': '只用顶层、底层转动和侧面的 180° 转动,把各块归位。',
 
   // ColorInputNet
   'paint.title': '为你的魔方填色',

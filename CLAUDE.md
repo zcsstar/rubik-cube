@@ -135,6 +135,8 @@ Android build fails to link without this fix.
 | Source-of-truth originals | [`store-assets/`](store-assets/) — never bundled to web |
 | Web-served assets | [`public/`](public/) |
 | Workflows | [`.github/workflows/`](.github/workflows/) |
+| Store text, keywords, search ranks | [`docs/STORE_LISTING.md`](docs/STORE_LISTING.md) |
+| Store rating prompt | [`src/review/`](src/review/) |
 | Personal operational notes | `ops/` — gitignored, ask the user if needed |
 
 ## Release cadence
@@ -154,10 +156,14 @@ For a new version `1.0.X`:
    its own `versionCode`, so a tested build is rebuilt with live ads under
    the next `versionCode` before it goes to Production — never promote a
    test-ads build.
-6. App Store Connect: answer Missing Compliance = No, attach build to
-   Cubist core group. Before Add for Review, check App Information for
-   unanswered Age Rating / App Compliance questions (Apple adds new ones;
-   editable only while a version is being prepared).
+6. App Store Connect: before the version goes for review, check its name,
+   subtitle and keywords in every localization against the owner's
+   store-search standard and re-run the rank check; the owner picks any
+   change. Record both in [`docs/STORE_LISTING.md`](docs/STORE_LISTING.md).
+   Answer Missing Compliance = No, attach build to Cubist core group.
+   Before Add for Review, check App Information for unanswered Age Rating /
+   App Compliance questions (Apple adds new ones; editable only while a
+   version is being prepared).
 7. Play Console: write release notes, start rollout to Internal track.
 
 **Why testers get test ads:** testing-track testers (Testers Community,

@@ -13,7 +13,7 @@ import { CubeMiniNet } from '@ui/components/CubeMiniNet/CubeMiniNet';
 import { SizeSelector } from '@ui/components/SizeSelector/SizeSelector';
 import { usePracticeSession } from '@ui/hooks/usePracticeSession';
 import { useI18n } from '@ui/i18n/I18nProvider';
-import { maybeShowTaskCompleteAd } from '@/ads/admob';
+import { onTaskComplete } from '@/review/onTaskComplete';
 
 export interface PracticePageProps {
   size: CubeSize;
@@ -79,11 +79,12 @@ function PracticeBody({ tutorial, size }: { tutorial: Tutorial; size: CubeSize }
   const session = usePracticeSession(size, initial, (cube) => cube.isSolved());
 
   // A solved case is a natural break: once the success message has had a
-  // moment on screen, the ad module may show an interstitial (its own rules:
-  // never the session's first completed task, at most one per 5 minutes).
+  // moment on screen, the store rating prompt (when due) or an interstitial
+  // (the ad module's rules: never the session's first completed task, at most
+  // one per 5 minutes) may take it.
   useEffect(() => {
     if (!session.reached) return;
-    const timer = setTimeout(() => void maybeShowTaskCompleteAd(), 1200);
+    const timer = setTimeout(() => void onTaskComplete(), 1200);
     return () => clearTimeout(timer);
   }, [session.reached]);
 

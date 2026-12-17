@@ -75,6 +75,10 @@ export const en: Messages = {
   'player.aria.prev': 'Previous step',
   'player.aria.next': 'Next step',
   'player.step': 'Step',
+  'solve.phase.setup': 'Set-up',
+  'solve.phase.setup.hint': 'Orient pieces and arrange the cube into a tidy intermediate state.',
+  'solve.phase.finish': 'Finish',
+  'solve.phase.finish.hint': 'Permute pieces using only top/bottom turns and 180° side flips.',
 
   // ColorInputNet
   'paint.title': 'Paint your cube',

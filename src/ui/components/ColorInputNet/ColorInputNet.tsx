@@ -45,7 +45,7 @@ export function ColorInputNet({ size, initial, onSubmit, onCancel }: ColorInputN
         <button
           type="button"
           onClick={() => setFacelets(solvedFacelets(size))}
-          className="rounded-md border border-slate-200 px-2 py-1 text-xs text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+          className="shrink-0 whitespace-nowrap rounded-md border border-slate-200 px-2 py-1 text-xs text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
         >
           {t('paint.btn.reset')}
         </button>

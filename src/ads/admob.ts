@@ -10,7 +10,8 @@
 //         closed test, when this was an interstitial);
 //       * back from the background after at least RESUME_MIN_AWAY_MS away.
 //   - Interstitial when a task is done: a solution played to the end, or a
-//     Practice case solved. Never for the session's first completed task.
+//     Practice case solved. Never for the session's first completed task, and
+//     not when the store rating prompt takes that moment (review/onTaskComplete).
 //   - Every full-screen ad (app open or interstitial) is at most 1 per
 //     FULL_SCREEN_COOLDOWN_MS.
 //   - Banner on Home + Learn pages: adaptive size, just above the tab bar.
@@ -241,6 +242,15 @@ export async function maybeShowTaskCompleteAd(): Promise<void> {
   await ensureInitialized();
   if (!interstitialReady) await prepareInterstitial();
   await showInterstitialIfReady();
+}
+
+/**
+ * Something else full-screen (the store rating prompt) took a task-complete
+ * moment: no interstitial then, and the shared cooldown starts from it.
+ */
+export function noteFullScreenShown(): void {
+  firstTaskCompleted = true;
+  lastFullScreenAt = Date.now();
 }
 
 function tabBarHeightPx(): number {

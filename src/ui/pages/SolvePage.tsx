@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { maybeShowTaskCompleteAd } from '@/ads/admob';
+import { onTaskComplete } from '@/review/onTaskComplete';
 import { Shuffle, Sparkles, Brush, Camera, Loader2, RotateCcw } from 'lucide-react';
 import type { CubeSize } from '@core/cube/ICube';
 import { CubeViewer3D } from '@ui/components/CubeViewer3D/CubeViewer3D';
@@ -77,19 +77,23 @@ function SolveBody({ size }: { size: 2 | 3 }) {
     () => analyzeSolutionPhases(session.initial, session.solution),
     [session.initial, session.solution],
   );
-  const phaseSpecs = phases.map((p) => ({ start: p.start, name: p.name, hint: p.hint }));
+  const phaseSpecs = phases.map((p) => ({
+    start: p.start,
+    name: t(`solve.phase.${p.id}`),
+    hint: t(`solve.phase.${p.id}.hint`),
+  }));
 
   const isScrambled = !session.cube.isSolved() || session.solution.length > 0;
   const hasSolution = session.solution.length > 0;
   const facelets = session.cube.toFaceletString();
 
-  // Trigger a (capped) interstitial when the user finishes stepping through
-  // a solution. Native-only; the helper itself enforces "first solve is
-  // free" + a 5-minute cooldown so this fires sparingly.
+  // The user finished stepping through a solution: the store rating prompt
+  // (when due) or a capped interstitial. Native-only; the ad module enforces
+  // "first solve is free" + a 5-minute cooldown so this fires sparingly.
   const solveComplete =
     session.solution.length > 0 && session.step === session.solution.length;
   useEffect(() => {
-    if (solveComplete) void maybeShowTaskCompleteAd();
+    if (solveComplete) void onTaskComplete();
   }, [solveComplete]);
 
   const titleKey = size === 2 ? 'solve.page2.title' : 'solve.page3.title';
