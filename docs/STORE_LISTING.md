@@ -36,8 +36,9 @@ the MineAtlas session):
 **2026-12-17, owner: 1A 2A 3A** (second round): apply the English proposal,
 make Chinese screenshots, add a Play zh-HK listing.
 
-- **App Store Connect:** version **1.0.13** (Prepare for Submission, no build
-  yet). All below checked after a reload.
+- **App Store Connect:** version **1.0.13**, build 35, **Waiting for Review**
+  since 2026-12-17 (automatic release after approval). All below checked
+  after a reload.
   - zh-Hans and zh-Hant: name, subtitle, keywords, description (below).
   - en-US subtitle and keywords → the English table below; en-GB and en-AU
     added with their own subtitle and keywords. Their description is the en-US
@@ -49,11 +50,14 @@ make Chinese screenshots, add a Play zh-HK listing.
     show the en-US ones.
   - What's New in every language announces the rating prompt; the App Review
     notes explain it.
-- **Before submitting 1.0.13:** a build (it carries the rating prompt and the
-  fixes below), the privacy policy URL per localization (App Privacy), and the
-  rank check.
+  - App Privacy: the privacy policy URL was missing in en-GB and en-AU; added
+    (`https://zcsstar.github.io/rubik-cube/privacy`, as in the other three).
+  - Build 35 (1.0.13, iOS Release run 49947915826 from tag `v1.0.13-ios`).
+  - Rank check re-run before submission: same places as the baseline below.
 - **Google Play:** sent for review 2026-12-17 (managed publishing off, so it
-  goes live when approved): en-US short description (4A); zh-CN, zh-TW and
+  goes live when approved), together with Production release **10 (1.0.13)**,
+  live ads, 100%:
+  en-US short description (4A); zh-CN, zh-TW and
   zh-HK listings with their own title, short and full description, feature
   graphic and 7 phone screenshots. The zh tablet screenshots fall back to the
   English ones. AI asset declaration: "Don't label assets" (screenshots of the
@@ -133,8 +137,12 @@ title stays English).
 Chinese pages are live:
 
 ```sh
-python -I ~/.claude/skills/store-search-standard/scripts/rank.py 6770369409 "us:rubik's cube solver" "us:cube solver" "us:2x2 cube solver" "cn:魔方" "cn:魔方还原" "cn:魔方教程" "tw:魔術方塊" "hk:扭計骰"
+python -I ~/.claude/skills/store-search-standard/scripts/rank.py --ios 6770369409 --play com.cheez.cubist "us:rubik's cube solver" "us:cube solver" "us:2x2 cube solver" "cn:魔方" "cn:魔方还原" "cn:魔方教程" "tw:魔術方塊" "hk:扭計骰"
 ```
+
+**Google Play, 2026-12-17 (before the listing changes go live):** Cubist is not
+in Play's first page of web results (~17–30 apps) for any term above, in us,
+gb, nz, au, tw or hk. Re-run with `--play` after the Chinese listings are live.
 
 ## English text — approved by the owner 2026-12-17, in App Store Connect 1.0.13
 
