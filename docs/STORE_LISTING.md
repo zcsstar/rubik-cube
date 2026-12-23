@@ -33,6 +33,18 @@ the MineAtlas session):
 
 ## Status
 
+**2026-12-23, 1.0.14 sent to both stores** (owner's go-ahead the same day). Name,
+subtitles, keywords, descriptions and screenshots are unchanged (rank check
+below).
+
+- **App Store Connect:** build 36, submitted 16:06, released by itself once
+  approved. What's New in all five localizations. The App Review notes say where
+  the camera is used and how to see a solution without a cube at hand. App
+  Information and App Compliance: nothing left to answer.
+- **Google Play:** Production release **11 (1.0.14)**, live ads, 100%, notes in
+  en-US, zh-CN, zh-TW and zh-HK. The first Play version that can scan (it now
+  has the camera permission); the number of supported devices is the same.
+
 **2026-12-17, owner: 1A 2A 3A** (second round): apply the English proposal,
 make Chinese screenshots, add a Play zh-HK listing.
 
