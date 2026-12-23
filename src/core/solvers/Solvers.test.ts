@@ -90,6 +90,16 @@ describe('Solver2x2Optimal', () => {
 });
 
 describe('Solver3x3Kociemba', () => {
+  it('turns down a cube that turning cannot solve, instead of searching forever', async () => {
+    const s = Cube3x3.solved().applyAll(parseMoves("R U F' L2 D")).toFaceletString().split('');
+    // Twist the URF corner (stickers 8, 9, 20) in place.
+    [s[8], s[9], s[20]] = [s[20]!, s[8]!, s[9]!];
+    const twisted = Cube3x3.fromFacelets(s.join(''));
+    for (const flavour of ['fast', 'beginner'] as const) {
+      await expect(getSolver(3, flavour).solve(twisted)).rejects.toMatchObject({ code: 'unsolvable' });
+    }
+  });
+
   it('solves 5 random scrambles', async () => {
     const solver = getSolver(3);
     for (let i = 0; i < 5; i++) {

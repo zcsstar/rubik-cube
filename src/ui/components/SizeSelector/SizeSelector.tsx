@@ -27,7 +27,7 @@ export function SizeSelector({ section, sizes }: SizeSelectorProps) {
           to={`/${section}/${s}`}
           end
           className={({ isActive }) =>
-            'rounded px-3 py-1 font-medium transition ' +
+            'tap rounded px-3 py-1 font-medium transition ' +
             (isActive
               ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-800 dark:text-slate-50'
               : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100')

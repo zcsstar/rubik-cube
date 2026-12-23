@@ -1,8 +1,10 @@
-import type { ISolver } from './ISolver';
+import { SolveError, type ISolver } from './ISolver';
 import type { ICube } from '../cube/ICube';
 import { Cube3x3 } from '../cube/Cube3x3';
 import type { Move } from '../cube/moves';
-import { parseMoves, movesToString } from '../cube/moves';
+import { isSolvable } from '../cube/validate';
+import { movesToString } from '../cube/moves';
+import { EDGE_GOES, FACE_TURNS, readState } from './pieceMoves';
 import { Solver3x3Kociemba } from './Solver3x3Kociemba';
 
 /**
@@ -15,8 +17,8 @@ import { Solver3x3Kociemba } from './Solver3x3Kociemba';
  * is the pragmatic next-best-thing:
  *
  *   1. **Cross**: a real BFS that finds the shortest move sequence to put
- *      the white cross in place. State dedup is keyed on just the eight
- *      cross stickers, so the search space is small (~250 K states max).
+ *      the white cross in place. It only follows the four white edges, so the
+ *      search space is small (190,080 states).
  *   2. **Everything else**: defer to Kociemba for the move sequence, then
  *      partition that sequence post-hoc by walking through it move-by-move
  *      and tagging the slice between two consecutive milestones — first
@@ -50,6 +52,9 @@ export class BeginnerSolver3x3 implements ISolver {
   async solveWithPhases(cube: ICube): Promise<SolvedPhase[]> {
     if (cube.size !== 3) throw new Error('BeginnerSolver3x3 requires a 3x3 cube');
     if (cube.isSolved()) return [];
+    if (!isSolvable(3, cube.toFaceletString())) {
+      throw new SolveError('unsolvable', '3x3 state is invalid: no sequence of turns can solve it.');
+    }
 
     let current = cube as Cube3x3;
     const phases: SolvedPhase[] = [];
@@ -81,61 +86,40 @@ export class BeginnerSolver3x3 implements ISolver {
 // Cross via BFS
 // ============================================================================
 
-const ALL_FACE_MOVES: Move[] = parseMoves("U U' U2 R R' R2 F F' F2 D D' D2 L L' L2 B B' B2");
-
+/**
+ * The fewest turns that bring the four white edges home, breadth first. A state
+ * is where those four are: each at one of 24 places (position * 2 + flip).
+ */
 function solveCross(cube: Cube3x3): Move[] {
-  if (isCrossSolved(cube)) return [];
-  return constrainedBFS(cube, isCrossSolved, crossHash, /*maxDepth=*/ 8);
-}
+  const edges = readState(cube.toFaceletString())!.slice(8);
+  const indexOf = (a: number, b: number, c: number, d: number) => ((a * 24 + b) * 24 + c) * 24 + d;
+  const [ur, uf, ul, ub] = [0, 1, 2, 3].map((piece) => {
+    const position = edges.findIndex((e) => e >> 1 === piece);
+    return position * 2 + (edges[position]! & 1);
+  }) as [number, number, number, number];
+  const start = indexOf(ur, uf, ul, ub);
+  const home = indexOf(0, 2, 4, 6);
 
-function constrainedBFS(
-  start: Cube3x3,
-  goal: (c: Cube3x3) => boolean,
-  hashFn: (c: Cube3x3) => string,
-  maxDepth: number,
-): Move[] {
-  if (goal(start)) return [];
-  type Entry = { cube: Cube3x3; parent: number; move: Move | null };
-  const frontier: Entry[] = [{ cube: start, parent: -1, move: null }];
-  const visited = new Set<string>([hashFn(start)]);
-  let cursor = 0;
-  let depth = 0;
-  let nextLevelStart = 1;
-  while (cursor < frontier.length) {
-    if (cursor === nextLevelStart) {
-      depth++;
-      if (depth > maxDepth) break;
-      nextLevelStart = frontier.length;
+  /** By state: the turn that led to it, plus one. */
+  const reachedBy = new Uint8Array(24 ** 4);
+  const reachedFrom = new Int32Array(24 ** 4);
+  const queue = [start];
+  for (let i = 0; !reachedBy[home] && start !== home; i++) {
+    const state = queue[i]!;
+    const [a, b] = [Math.floor(state / 13824), Math.floor(state / 576) % 24];
+    const [c, d] = [Math.floor(state / 24) % 24, state % 24];
+    for (let move = 0; move < FACE_TURNS.length; move++) {
+      const goes = EDGE_GOES[move]!;
+      const next = indexOf(goes[a]!, goes[b]!, goes[c]!, goes[d]!);
+      if (reachedBy[next] || next === start) continue;
+      reachedBy[next] = move + 1;
+      reachedFrom[next] = state;
+      queue.push(next);
     }
-    const entry = frontier[cursor]!;
-    const lastFace = entry.move ? entry.move.face : null;
-    for (const move of ALL_FACE_MOVES) {
-      if (move.face === lastFace) continue;
-      const next = entry.cube.apply(move);
-      const h = hashFn(next);
-      if (visited.has(h)) continue;
-      if (goal(next)) return reconstruct(frontier, cursor, move);
-      visited.add(h);
-      frontier.push({ cube: next, parent: cursor, move });
-    }
-    cursor++;
   }
-  throw new Error(`BFS exhausted at depth ${maxDepth} without finding goal`);
-}
-
-function reconstruct(
-  frontier: Array<{ parent: number; move: Move | null }>,
-  parentIdx: number,
-  lastMove: Move,
-): Move[] {
-  const out: Move[] = [lastMove];
-  let cur = parentIdx;
-  while (cur >= 0) {
-    const e = frontier[cur]!;
-    if (e.move) out.push(e.move);
-    cur = e.parent;
-  }
-  return out.reverse();
+  const moves: Move[] = [];
+  for (let at = home; at !== start; at = reachedFrom[at]!) moves.unshift(FACE_TURNS[reachedBy[at]! - 1]!);
+  return moves;
 }
 
 // ============================================================================
@@ -208,7 +192,7 @@ function lastStableTransition(states: Cube3x3[], predicate: (c: Cube3x3) => bool
 }
 
 // ============================================================================
-// State predicates and hashes
+// State predicates
 // ============================================================================
 
 const U_FACE = 0;
@@ -220,11 +204,6 @@ const FACE_LETTERS = ['U', 'R', 'F', 'D', 'L', 'B'] as const;
 
 function st(facelets: string, face: number, row: number, col: number): string {
   return facelets[face * 9 + row * 3 + col]!;
-}
-
-function crossHash(c: Cube3x3): string {
-  const s = c.toFaceletString();
-  return s[1]! + s[3]! + s[5]! + s[7]! + s[19]! + s[10]! + s[46]! + s[37]!;
 }
 
 function isCrossSolved(c: Cube3x3): boolean {

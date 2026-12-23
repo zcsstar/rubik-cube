@@ -14,8 +14,9 @@
 //     not when the store rating prompt takes that moment (review/onTaskComplete).
 //   - Every full-screen ad (app open or interstitial) is at most 1 per
 //     FULL_SCREEN_COOLDOWN_MS.
-//   - Banner on Home + Learn pages: adaptive size, just above the tab bar.
-//     The page reserves its height at the bottom (see Layout in App.tsx).
+//   - Banner on Home + Learn pages (see useBottomBanner): adaptive size, just
+//     above the tab bar. The page reserves its height at the bottom (see Layout
+//     in App.tsx).
 //   - Solve / Practice / Camera pages stay banner-free: their controls sit at
 //     the bottom and are tapped repeatedly, so a banner there invites
 //     accidental clicks.
@@ -35,7 +36,6 @@ const isNative = Capacitor.isNativePlatform();
 
 let initialized = false;
 let initializing: Promise<void> | null = null;
-let bannerVisible = false;
 let interstitialReady = false;
 let interstitialLoading: Promise<void> | null = null;
 let appOpenReady = false;
@@ -102,14 +102,23 @@ async function ensureInitialized(): Promise<void> {
     }
 
     // Banner size events keep the footer inset in sync with the actual
-    // ad height (adaptive banners vary by device + orientation). The native
-    // banner is a native overlay drawn on top of the WebView, so we have
-    // to reserve --ad-banner-h px of CSS space at the bottom ourselves.
+    // ad height (adaptive banners vary by device + orientation; 0 when no ad
+    // came). The native banner is a native overlay drawn on top of the
+    // WebView, so we have to reserve --ad-banner-h px of CSS space at the
+    // bottom ourselves.
     AdMob.addListener(BannerAdPluginEvents.SizeChanged, (size) => {
-      if (bannerVisible && size.height) setBannerInsetPx(size.height);
-    }).catch(() => {
-      // Older plugin versions may not emit this event; safe to ignore.
-    });
+      if (bannerWanted) {
+        setBannerInsetPx(size.height);
+      } else if (size.height) {
+        // removeBanner on iOS can't stop an ad that is still loading: it goes
+        // up when it arrives, by now over the controls of a banner-free page.
+        AdMob.removeBanner().catch((err: unknown) => console.warn('[ads] removeBanner failed', err));
+      }
+    }).catch((err: unknown) => console.warn('[ads] banner size listener failed', err));
+    // The plugin drops a banner that got no ad; the next page asks again.
+    AdMob.addListener(BannerAdPluginEvents.FailedToLoad, () => {
+      bannerAsked = false;
+    }).catch((err: unknown) => console.warn('[ads] banner failure listener failed', err));
 
     initialized = true;
   })();
@@ -260,63 +269,62 @@ function tabBarHeightPx(): number {
   return Number.isFinite(n) ? n : 56;
 }
 
-// Whether the current page wants the banner. Showing it is async (SDK init,
-// native call), so a page the user leaves quickly can ask to hide it before
-// it is up; without this the banner then stayed on banner-free pages
-// (seen on Practice after a quick first tap).
+// Asking for the banner and removing it are both async (SDK init, native
+// calls), so the page can change while one is under way. One loop works on
+// towards the latest wish. A plain show and hide left the banner on
+// banner-free pages after a quick first tap, and Learn without one when opened
+// from Home, whose banner was still being removed.
 let bannerWanted = false;
-let bannerPending: Promise<void> | null = null;
+/** The plugin has a banner of ours: on the screen, or still loading. */
+let bannerAsked = false;
+let bannerBusy = false;
 
-export async function showBottomBanner(): Promise<void> {
+/** Whether the page on screen has the bottom banner. */
+export async function setBottomBanner(wanted: boolean): Promise<void> {
   if (!isNative) return;
-  bannerWanted = true;
-  if (bannerVisible || bannerPending) return;
-  bannerPending = (async () => {
-    await ensureInitialized();
-    if (!bannerWanted) return;
-    const { banner } = getAdIds();
-    // Push the native banner up by the tab bar's height so it sits just ABOVE
-    // the in-app bottom tab bar (`margin` is in dp = CSS px). The plugin
-    // measures it from the safe area — iOS pins the banner to the safe-area
-    // guide, and on Android 8.3+ adds the system-bar inset Capacitor leaves
-    // to the page — so the safe inset below the tab bar is already counted.
-    const marginPx = tabBarHeightPx();
-    const options: BannerAdOptions = {
-      adId: banner,
-      adSize: BannerAdSize.ADAPTIVE_BANNER,
-      position: BannerAdPosition.BOTTOM_CENTER,
-      margin: marginPx,
-    };
-    try {
-      await AdMob.showBanner(options);
-      bannerVisible = true;
-      // Optimistic default — adaptive banner is up to ~90px tall depending on
-      // device + orientation. The SizeChanged listener refines this once the
-      // ad actually renders; the upper bound here keeps content off the ad
-      // until then.
-      setBannerInsetPx(90);
-    } catch (err) {
-      console.warn('[ads] showBanner failed', err);
-    }
-  })();
+  bannerWanted = wanted;
+  if (bannerBusy) return;
+  bannerBusy = true;
   try {
-    await bannerPending;
+    while (bannerWanted !== bannerAsked) {
+      if (bannerWanted) await askForBanner();
+      else await removeBanner();
+    }
+  } catch (err) {
+    // No banner for now; the next page asks again.
+    console.warn('[ads] banner failed', err);
+    setBannerInsetPx(0);
   } finally {
-    bannerPending = null;
+    bannerBusy = false;
   }
-  // The page asked to hide it while it was still coming up.
-  if (!bannerWanted) await hideBottomBanner();
 }
 
-export async function hideBottomBanner(): Promise<void> {
-  if (!isNative) return;
-  bannerWanted = false;
-  if (!bannerVisible) return;
-  try {
-    await AdMob.removeBanner();
-  } catch (err) {
-    console.warn('[ads] removeBanner failed', err);
-  }
-  bannerVisible = false;
+async function askForBanner(): Promise<void> {
+  await ensureInitialized();
+  if (!bannerWanted) return;
+  const { banner } = getAdIds();
+  // Push the native banner up by the tab bar's height so it sits just ABOVE
+  // the in-app bottom tab bar (`margin` is in dp = CSS px). The plugin
+  // measures it from the safe area — iOS pins the banner to the safe-area
+  // guide, and on Android 8.3+ adds the system-bar inset Capacitor leaves
+  // to the page — so the safe inset below the tab bar is already counted.
+  const options: BannerAdOptions = {
+    adId: banner,
+    adSize: BannerAdSize.ADAPTIVE_BANNER,
+    position: BannerAdPosition.BOTTOM_CENTER,
+    margin: tabBarHeightPx(),
+  };
+  // Optimistic default — adaptive banner is up to ~90px tall depending on
+  // device + orientation. The SizeChanged listener refines this once the
+  // ad actually renders; the upper bound here keeps content off the ad
+  // until then.
+  setBannerInsetPx(90);
+  await AdMob.showBanner(options);
+  bannerAsked = true;
+}
+
+async function removeBanner(): Promise<void> {
+  bannerAsked = false;
   setBannerInsetPx(0);
+  await AdMob.removeBanner();
 }

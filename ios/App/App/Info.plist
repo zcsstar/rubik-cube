@@ -32,11 +32,11 @@
 	<array>
 		<string>armv7</string>
 	</array>
+	<!-- iPhones stay upright: lying down, there is no room for the cube and its
+	     moves together. iPads turn any way (the ~ipad list below). -->
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
-		<string>UIInterfaceOrientationLandscapeLeft</string>
-		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<key>UISupportedInterfaceOrientations~ipad</key>
 	<array>

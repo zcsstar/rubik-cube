@@ -38,30 +38,36 @@ export const en: Messages = {
 
   // Solver page
   'solve.page2.title': 'Solve a 2×2',
-  'solve.page2.description': 'Pocket cube — solved by embedding into a 3×3 corner-only state.',
+  'solve.page2.description': 'Finds the shortest solution: 11 turns or fewer.',
   'solve.page3.title': 'Solve a 3×3',
   'solve.page3.description': 'Kociemba two-phase solver — solutions in 22 moves or fewer.',
   'solve.page4.title': '4×4 — coming soon',
-  'solve.page4.description':
-    'Reduction-method solver is on the roadmap. The architecture supports it as a drop-in addition; only Cube4x4 and Solver4x4Reduction need filling in.',
+  'solve.page4.description': 'A 4×4 solver and tutorial are on the way.',
   'solve.btn.scramble': 'Scramble',
   'solve.btn.paint': 'Paint my cube',
   'solve.btn.camera': 'Use camera',
   'solve.btn.solve': 'Solve',
   'solve.btn.solving': 'Solving…',
-  'solve.btn.preparing': 'Preparing solver…',
   'solve.btn.reset': 'Reset',
+  'solve.btn.fixColours': 'Colours wrong?',
   'solve.howItWorks': 'How it works',
-  'solve.step1':
-    'Press {scramble} for a random cube, or use {paint} or {camera} to enter your own.',
-  'solve.step2': 'Press {solve} to compute a solution.',
+  'solve.step1': 'Scan your cube with {camera}, or enter it with {paint}. Its solution comes right up.',
+  'solve.step2': 'No cube at hand? Press {scramble}, then {solve}.',
   'solve.step3': 'Watch the moves play, or step through them one at a time.',
-  'solve.prompt.initial': 'Scramble or paint a cube, then press Solve.',
+  'solve.alreadySolved': 'This cube is already solved.',
+  'solve.prompt.initial': 'Scan or paint your cube, or press Scramble and then Solve.',
   'solve.prompt.solving': 'Computing solution…',
   'solve.prompt.preparing': 'Preparing the solver in the background…',
+  'solve.error.unsolvable': 'These colours don’t make a cube that can be solved. Check them with “Paint my cube”.',
+  'solve.error.timeout': 'This is taking too long. Please try again.',
+  'solve.error.failed': 'Something went wrong. Please try again.',
+  'solve.hold3': 'Keep the white centre on top and the green centre in front.',
+  'solve.hold2': 'Hold your cube the way it is shown above.',
   'solve.flavour.label': 'Solver style:',
   'solve.flavour.fast': 'Fast (Kociemba)',
   'solve.flavour.beginner': 'Beginner (layer-by-layer)',
+  'solve.flavour.fast.short': 'Fast',
+  'solve.flavour.beginner.short': 'Beginner',
 
   // Player / StepViewer
   'player.title': 'Solution',
@@ -82,19 +88,44 @@ export const en: Messages = {
 
   // ColorInputNet
   'paint.title': 'Paint your cube',
-  'paint.instruction': 'Pick a colour, then click stickers to paint.',
+  'paint.instruction': 'Pick a colour, then tap stickers to paint them.',
   'paint.centersFixed': 'Hold your cube in any orientation — we will align it for solving.',
+  'paint.title.scanned': 'Check your cube',
+  'paint.instruction.scanned3':
+    'Hold your cube with the white centre on top and the green centre in front. If a sticker is wrong here, pick its colour and tap it.',
+  'paint.instruction.scanned2':
+    'Hold your cube with the white-red-green corner at the top right, white on top. If a sticker is wrong here, pick its colour and tap it.',
+  'paint.palette': 'Colour',
+  'paint.listSeparator': ', ',
   'paint.btn.reset': 'Reset',
-  'paint.btn.use': 'Use this state',
+  'paint.btn.use': 'Solve this cube',
   'paint.btn.cancel': 'Cancel',
   'paint.valid': 'Looks valid — ready to solve.',
-  'paint.colour': 'colour',
+  'paint.unsure': 'The camera wasn’t sure about the stickers marked “?”. Check them before you go on.',
+
+  // Sticker colours
+  'color.U': 'White',
+  'color.R': 'Red',
+  'color.F': 'Green',
+  'color.D': 'Yellow',
+  'color.L': 'Orange',
+  'color.B': 'Blue',
 
   // Validation messages
   'validate.wrongLength': 'Expected {expected} stickers, got {got}.',
   'validate.unknownChar': 'Unknown sticker color "{ch}".',
-  'validate.badCount': 'Color "{f}" appears {got} times, expected {expected}.',
-  'validate.badCenters': 'Centres must use 6 different colours, with opposite faces matching: white↔yellow, green↔blue, orange↔red.',
+  'validate.badCount': 'Each colour should be there {expected} times. Now: {list}.',
+  'validate.badCenters':
+    'The six centres need six different colours: white opposite yellow, green opposite blue, red opposite orange. With white on top and green in front, red is on the right.',
+  'validate.impossiblePieces': 'No real cube has the pieces marked “?”. Check their colours.',
+  'validate.duplicatePieces':
+    'The pieces marked “?” are the same, but a cube has only one of each. Check their colours.',
+  'validate.twistedCorner':
+    'One corner of this cube is twisted, so no moves can solve it. Twist it back by hand, or check the colours.',
+  'validate.flippedEdge':
+    'One edge of this cube was put in the wrong way round, so no moves can solve it. Take it out and turn it over, or check the colours.',
+  'validate.swappedPieces':
+    'Two pieces of this cube were put in each other’s place, so no moves can solve it. Take them out and swap them, or check the colours.',
 
   // Move descriptions
   'move.dir.cw': 'clockwise',
@@ -119,11 +150,11 @@ export const en: Messages = {
   'move.rotation.z': 'front-back',
 
   // Camera
-  'camera.title': 'Capture your cube',
-  'camera.hint': 'Follow the diagram to orient the cube, then tap Capture.',
   'camera.permissionDenied':
-    'Camera permission denied. Use the paint mode instead, or enable camera access in your browser settings.',
-  'camera.unsupported': 'Your browser does not support camera access.',
+    'Cubist has no access to the camera. Allow it in the settings of your phone or browser, or use “Paint my cube” instead.',
+  'camera.unsupported': 'The camera isn’t available here. Use “Paint my cube” instead.',
+  'camera.starting': 'Starting the camera…',
+  'camera.failed': 'The camera didn’t start. Another app may be using it.',
   'camera.face.U': 'White face (top)',
   'camera.face.D': 'Yellow face (bottom)',
   'camera.face.F': 'Green face (front)',
@@ -140,8 +171,9 @@ export const en: Messages = {
   'camera.btn.capture': 'Capture',
   'camera.btn.retake': 'Retake',
   'camera.btn.next': 'Next face',
-  'camera.btn.done': 'Use this cube',
+  'camera.btn.done': 'Solve this cube',
   'camera.btn.cancel': 'Cancel',
+  'camera.btn.retry': 'Try again',
   'camera.facing.environment': 'Switch to front camera',
   'camera.facing.user': 'Switch to back camera',
   'camera.faceCount': 'Step {n} of 6',
@@ -149,26 +181,29 @@ export const en: Messages = {
   // Position-based camera flow (2×2 + 3×3)
   'camera.free.title': 'Capture your cube',
   'camera.free.progress': '{n} of 6 faces',
-  'camera.free.pickSlot': 'Tap a slot below to start.',
-  'camera.free.armedHint':
-    'Point the camera at the face you want here, then tap Capture. Tap a different slot to switch.',
-  'camera.free.allDone': 'All 6 faces captured — tap Done to continue.',
+  'camera.free.armedHint': 'Fit any face of the cube into the grid, then tap Capture. Any order, any way up.',
+  'camera.free.allDone': 'That’s all six faces. Tap one below to check it, or continue with “Solve this cube”.',
+  'camera.free.previewHint': 'Do the dots match the stickers? Tap one to change it.',
+  'camera.free.sticker': 'Sticker {n}: {color}',
+  'camera.free.slotEmpty': 'Photo {n}: not taken yet',
+  'camera.free.slotFilled': 'Photo {n}: check or retake',
   'camera.free.useFace': 'Use this face',
   'camera.free.resolving': 'Piecing together your cube…',
-  'camera.free.errorInvalid':
-    'Some stickers look misread. Tap a face below to retake it, or edit stickers manually.',
-  'camera.free.errorAmbiguous':
-    'Could not lock in a single orientation. Retake a face for a clearer angle.',
-  'camera.free.errorBadCentres':
-    'Centre colours don’t look like 6 distinct faces. Two captures may be of the same face, or a centre was misread — retake any face below.',
-  'camera.free.errorAction': 'Tap a captured face to retake it, or:',
+  'camera.free.errorSameFace': 'Two photos show the same face. Retake one of them with the face that is still missing.',
+  'camera.free.errorMisread':
+    'These colours don’t make a real cube. Even light helps: no shadows or reflections on the cube.',
+  'camera.free.errorAction': 'Tap a photo to check or retake it, or:',
+  'camera.free.errorActionMarked': 'Tap a marked photo to check or retake it, or:',
   'camera.free.editManually': 'Edit stickers manually',
-  'camera.face.U.short': 'white',
-  'camera.face.R.short': 'red',
-  'camera.face.F.short': 'green',
-  'camera.face.D.short': 'yellow',
-  'camera.face.L.short': 'orange',
-  'camera.face.B.short': 'blue',
+  'camera.which.title': 'Which one is your cube?',
+  'camera.which.why': 'Your photos fit more than one cube.',
+  'camera.which.front3': 'Hold it with the white centre on top and the green centre in front.',
+  'camera.which.back3': 'Hold it with the yellow centre on top and the orange centre in front.',
+  'camera.which.front2': 'Hold it with the white-red-green corner facing you, white on top.',
+  'camera.which.back2':
+    'Now look at the opposite corner, with the white-red-green one at the bottom, facing away from you.',
+  'camera.which.option': 'Cube {n}',
+  'camera.which.none': 'None of these',
 
   // Tutorial
   'tutorial.step': 'Step',

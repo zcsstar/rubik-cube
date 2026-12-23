@@ -153,6 +153,9 @@ function Scene({
 }) {
   const cubies = useMemo(() => buildCubies(facelets, size), [facelets, size]);
   const cubieSize = 1 / size;
+  const runs = useRef(0);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const run = useMemo(() => ++runs.current, [animation]);
 
   if (!animation) {
     return (
@@ -174,8 +177,8 @@ function Scene({
         <CubieMesh key={`${c.i},${c.j},${c.k}`} cubie={c} cubieSize={cubieSize} colors={colors} />
       ))}
       <RotatingSlice
-        // Re-mount on move change so animation restarts cleanly.
-        key={`anim-${animation.move.face}${animation.move.modifier}-${facelets.length}-${facelets.slice(0, 6)}`}
+        // Every animation starts from rest, also when the same move comes twice.
+        key={run}
         axis={axis}
         targetAngle={angle}
         durationMs={animation.durationMs ?? 280}

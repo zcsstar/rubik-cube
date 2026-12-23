@@ -11,7 +11,6 @@ import { Cube2x2 } from '@core/cube/Cube2x2';
 import { Cube3x3 } from '@core/cube/Cube3x3';
 import type { ICube, CubeSize } from '@core/cube/ICube';
 import { useI18n } from '@ui/i18n/I18nProvider';
-import { useBottomBanner } from '@/ads/useBottomBanner';
 import { SizeSelector } from '@ui/components/SizeSelector/SizeSelector';
 
 export interface TutorialPageProps {
@@ -44,7 +43,6 @@ export function TutorialPage({ size }: TutorialPageProps) {
 
 function TutorialBody({ tutorial }: { tutorial: Tutorial }) {
   const { t } = useI18n();
-  useBottomBanner();
   const [stepId, setStepId] = useState<string>(() => tutorial.steps[0]!.id);
   const [caseId, setCaseId] = useState<string>(() => tutorial.steps[0]!.cases[0]!.id);
 
@@ -141,7 +139,7 @@ function StepNav({
             type="button"
             onClick={() => onChange(s.id)}
             className={
-              'flex items-center gap-2 rounded-md border px-3 py-1.5 text-sm transition ' +
+              'tap flex items-center gap-2 rounded-md border px-3 py-1.5 text-sm transition ' +
               (active
                 ? 'border-indigo-500 bg-indigo-500 text-white shadow-sm'
                 : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800')
@@ -244,7 +242,7 @@ function CaseDemo({ caseData, size }: { caseData: TutorialCase; size: CubeSize }
           <button
             type="button"
             onClick={player.reset}
-            className="rounded-md border border-slate-200 px-3 py-1.5 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+            className="tap rounded-md border border-slate-200 px-3 py-1.5 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
           >
             {t('tutorial.btn.resetCase')}
           </button>
@@ -259,7 +257,7 @@ function CaseDemo({ caseData, size }: { caseData: TutorialCase; size: CubeSize }
           moves={algorithm}
           currentStep={player.step}
           playing={player.playing}
-          animating={!!player.animating}
+          landingStep={player.animating?.targetStep ?? null}
           onStepChange={player.requestStep}
           onPlayingChange={player.setPlaying}
           titleKey="player.title.walk"

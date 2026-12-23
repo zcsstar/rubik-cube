@@ -21,6 +21,12 @@
 
 html, body, #root { height: 100%; }
 
+/* What scrollIntoView brings up stops clear of the sticky header and the tab bar. */
+html {
+  scroll-padding-top: calc(var(--safe-top) + 56px);
+  scroll-padding-bottom: calc(var(--ad-banner-h) + var(--tab-bar-h) + var(--safe-bottom));
+}
+
 /* Safe-area + chrome dimensions. The native shell uses viewport-fit=cover
  * (so content stretches edge-to-edge under the notch / dynamic island).
  * We re-introduce safe insets at the chrome layer instead of system-wide
@@ -54,9 +60,28 @@ button, a, [role='button'] {
 /* Subtle scrollbar */
 * { scrollbar-width: thin; }
 
+/* A fingertip needs about 44px. A control that is drawn smaller also takes the
+ * taps that land just around it. */
+@utility tap {
+  position: relative;
+  &::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
+}
+
 /* Auto-advance countdown bar used in CameraCapture preview. Re-mounted via
  * React `key` so it always starts at full scale. */
 @keyframes camera-countdown {
   from { transform: scaleX(1); }
   to   { transform: scaleX(0); }
+}
+
+@keyframes appear {
+  from { opacity: 0; }
 }

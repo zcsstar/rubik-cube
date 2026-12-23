@@ -36,9 +36,8 @@ the MineAtlas session):
 **2026-12-17, owner: 1A 2A 3A** (second round): apply the English proposal,
 make Chinese screenshots, add a Play zh-HK listing.
 
-- **App Store Connect:** version **1.0.13**, build 35, **Waiting for Review**
-  since 2026-12-17 (automatic release after approval). All below checked
-  after a reload.
+- **App Store Connect:** version **1.0.13**, build 35, live since 2026-12-17
+  (submitted and approved the same day). All below checked after a reload.
   - zh-Hans and zh-Hant: name, subtitle, keywords, description (below).
   - en-US subtitle and keywords → the English table below; en-GB and en-AU
     added with their own subtitle and keywords. Their description is the en-US
@@ -54,15 +53,18 @@ make Chinese screenshots, add a Play zh-HK listing.
     (`https://zcsstar.github.io/rubik-cube/privacy`, as in the other three).
   - Build 35 (1.0.13, iOS Release run 49947915826 from tag `v1.0.13-ios`).
   - Rank check re-run before submission: same places as the baseline below.
-- **Google Play:** sent for review 2026-12-17 (managed publishing off, so it
-  goes live when approved), together with Production release **10 (1.0.13)**,
-  live ads, 100%:
+- **Google Play:** live since 2026-12-17, together with Production release
+  **10 (1.0.13)**, live ads, 100%:
   en-US short description (4A); zh-CN, zh-TW and
   zh-HK listings with their own title, short and full description, feature
   graphic and 7 phone screenshots. The zh tablet screenshots fall back to the
   English ones. AI asset declaration: "Don't label assets" (screenshots of the
   app itself; feature graphics are the English one with the line re-typeset).
 - **AdMob:** Cubist Android shows Verified / Ready (checked 2026-12-17).
+- **App Store ratings on 2026-12-23:** US 2.3 (3 ratings), India 3 (2), New
+  Zealand 5 (1), China 5 (1). The only review (US, 1.0.12, two stars, "Corner
+  twist") seems to be about cubes the app wouldn't take. Since the scan rework
+  after 1.0.13 it says so when a corner is twisted, and how to put it right.
 
 ## Chinese screenshots (`store-assets/screenshots-zh/`)
 
@@ -143,6 +145,34 @@ python -I ~/.claude/skills/store-search-standard/scripts/rank.py --ios 677036940
 **Google Play, 2026-12-17 (before the listing changes go live):** Cubist is not
 in Play's first page of web results (~17–30 apps) for any term above, in us,
 gb, nz, au, tw or hk. Re-run with `--play` after the Chinese listings are live.
+
+### 2026-12-23, six days after 1.0.13 and the new pages went live
+
+Before → now. Name, subtitles and keywords stay as they are for 1.0.14: six days
+are too few to judge them by.
+
+| Store | Term | App Store | Google Play |
+|---|---|---|---|
+| us | rubik's cube solver | 23 → 25 | – |
+| us | rubiks cube | 23 → 29 | – |
+| us | cube solver | 27 → 28 | – |
+| us | 2x2 cube solver | 24 → 24 | – |
+| us | learn rubik's cube | 5 → 5 | – |
+| us | rubik's cube tutorial | 8 → 23 | – |
+| us | cubist | 2 → 2 | 1 |
+| gb | rubiks cube solver | 24 → 24 | – |
+| nz | rubik's cube solver | 58 → 110 | – |
+| au | cube solver | 179 → – | – |
+| cn | 魔方 | – → – | 11 |
+| cn | 魔方还原 | – → 76 | 20 |
+| cn | 魔方教程 | – → 107 | 11 |
+| tw | 魔術方塊 | – → 118 | – |
+| hk | 扭計骰 | – → 6 | – |
+| sg | 魔方 | 88 (first check) | 20 |
+
+The Chinese pages are found now, 扭計骰 in Hong Kong best of all. For January:
+`rubik's cube tutorial` in the US and `rubik's cube solver` in New Zealand have
+dropped; see whether they come back.
 
 ## English text — approved by the owner 2026-12-17, in App Store Connect 1.0.13
 

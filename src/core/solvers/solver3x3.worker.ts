@@ -1,10 +1,10 @@
 /// <reference lib="webworker" />
-import CubeJS from 'cubejs';
+import { findSolution, prepareSearch } from './search3x3';
 
 /**
- * Kociemba solver Web Worker. Runs `cubejs.initSolver()` (large pruning-table
- * build, multi-second on mobile) and individual solves off the main thread so
- * the UI stays scrollable and the Solve button stays responsive.
+ * 3×3 solver Web Worker. Runs the search (and building its tables, which takes
+ * seconds on mobile) off the main thread so the UI stays scrollable and the
+ * Solve button stays responsive.
  *
  * Message protocol (all messages tagged with a numeric `id` for RPC pairing):
  *   in:  { id, type: 'init' }
@@ -17,26 +17,16 @@ type InMessage =
   | { id: number; type: 'init' }
   | { id: number; type: 'solve'; facelets: string };
 
-let initialized = false;
-
-function ensureInitialized(): void {
-  if (initialized) return;
-  CubeJS.initSolver();
-  initialized = true;
-}
-
 self.onmessage = (e: MessageEvent<InMessage>) => {
   const msg = e.data;
   try {
     if (msg.type === 'init') {
-      ensureInitialized();
+      prepareSearch();
       (self as DedicatedWorkerGlobalScope).postMessage({ id: msg.id, ok: true });
       return;
     }
     if (msg.type === 'solve') {
-      ensureInitialized();
-      const cube = CubeJS.fromString(msg.facelets);
-      const algorithm: string | null = cube.solve();
+      const algorithm = findSolution(msg.facelets);
       (self as DedicatedWorkerGlobalScope).postMessage({ id: msg.id, ok: true, algorithm });
       return;
     }

@@ -178,7 +178,7 @@ export function MoveCard({
       onClick={onClick}
       title={describeMove(move, t)}
       className={
-        'flex items-center gap-1.5 rounded-md border px-2 py-1 font-mono text-sm transition ' +
+        'tap flex items-center gap-1.5 rounded-md border px-2 py-1 font-mono text-sm transition ' +
         (done
           ? 'border-slate-200 bg-slate-100 text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400'
           : active

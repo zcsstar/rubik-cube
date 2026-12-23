@@ -3,12 +3,15 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import App from './App';
 import { I18nProvider } from '@ui/i18n/I18nProvider';
+import { initBackButton } from '@ui/backButton';
 import { initAds, maybeShowColdStartAd } from './ads/admob';
 import { initStoreReview } from './review/storeReview';
 import './index.css';
 
 // Note the first run, so the store rating prompt never comes on day one.
 initStoreReview();
+
+initBackButton();
 
 // Fire-and-forget ad bootstrap. No-op on web; on native it initialises
 // AdMob, requests ATT/consent, pre-loads an interstitial, and shows the

@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, type Ref } from 'react';
 import type { Move } from '@core/cube/moves';
 import type { CubeSize } from '@core/cube/ICube';
 import { MoveCard } from '@ui/components/MoveCard/MoveCard';
@@ -20,12 +20,16 @@ export interface StepViewerProps {
   currentStep: number;
   /** Whether playback is auto-advancing. */
   playing: boolean;
-  /** True while a slice rotation is mid-animation; pauses auto-advance. */
-  animating: boolean;
+  /** The step a slice rotation in progress ends on; null when there is none. Pauses auto-advance. */
+  landingStep: number | null;
   /** Optional phase markers — must be sorted by `start`. */
   phases?: readonly PhaseSpec[];
   /** Translation key for the panel title. Defaults to 'player.title'. */
   titleKey?: string;
+  /** A line under the title, e.g. how to hold the cube. */
+  note?: string;
+  /** The part that shows the next move, for scrolling it into view. */
+  nextMoveRef?: Ref<HTMLDivElement>;
   onStepChange: (step: number) => void;
   onPlayingChange: (playing: boolean) => void;
   /** Pause between auto-advanced moves in ms (in addition to animation time). */
@@ -57,9 +61,11 @@ export function StepViewer({
   moves,
   currentStep,
   playing,
-  animating,
+  landingStep,
   phases,
   titleKey = 'player.title',
+  note,
+  nextMoveRef,
   onStepChange,
   onPlayingChange,
   pauseMs = 250,
@@ -70,6 +76,7 @@ export function StepViewer({
   const totalSteps = moves.length;
 
   // Auto-advance: while playing and not animating, after pauseMs, advance one step.
+  const animating = landingStep !== null;
   useEffect(() => {
     if (!playing) return;
     if (animating) return; // wait for the current rotation to settle
@@ -83,23 +90,28 @@ export function StepViewer({
     return () => window.clearTimeout(id);
   }, [playing, animating, currentStep, totalSteps, pauseMs, onStepChange, onPlayingChange]);
 
-  const atStart = currentStep <= 0;
-  const atEnd = currentStep >= totalSteps;
+  // The buttons count from where the cube is about to be, so quick taps add up.
+  const from = landingStep ?? currentStep;
+  const atStart = from <= 0;
+  const atEnd = from >= totalSteps;
 
   const upcomingMove = moves[currentStep]; // the move that NEXT will play
   const phase = findPhase(phases, currentStep);
 
   return (
     <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-4">
-      <div className="flex items-center justify-between">
-        <h3 className="text-sm font-semibold tracking-wide text-slate-700 dark:text-slate-200">{t(titleKey)}</h3>
-        <span className="font-mono text-xs text-slate-500">
-          {currentStep} / {totalSteps}
-        </span>
+      <div>
+        <div className="flex items-center justify-between">
+          <h3 className="text-sm font-semibold tracking-wide text-slate-700 dark:text-slate-200">{t(titleKey)}</h3>
+          <span className="font-mono text-xs text-slate-500">
+            {currentStep} / {totalSteps}
+          </span>
+        </div>
+        {note && <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{note}</p>}
       </div>
 
       {phase && (
-        <div className="rounded-md bg-indigo-50 px-3 py-2 text-sm dark:bg-indigo-950/50">
+        <div className="hidden rounded-md bg-indigo-50 px-3 py-2 text-sm dark:bg-indigo-950/50 sm:block">
           <div className="font-medium text-indigo-700 dark:text-indigo-200">{t('player.step')}: {phase.name}</div>
           {phase.hint && (
             <div className="text-xs text-indigo-600/80 dark:text-indigo-300/80">{phase.hint}</div>
@@ -108,9 +120,12 @@ export function StepViewer({
       )}
 
       {upcomingMove ? (
-        <div>
-          <div className="mb-1 text-xs font-medium uppercase tracking-wider text-slate-400">
-            {t('player.nextMove')}
+        // Scrolled into view, it stops above MobileStepBar.
+        <div ref={nextMoveRef} className="scroll-mb-[4.5rem] sm:scroll-mb-4">
+          <div className="mb-1 flex justify-between gap-2 text-xs font-medium tracking-wider text-slate-400">
+            <span className="uppercase">{t('player.nextMove')}</span>
+            {/* On a phone the move itself has to fit above the fixed step bar. */}
+            {phase && <span className="text-indigo-600 dark:text-indigo-300 sm:hidden">{phase.name}</span>}
           </div>
           <MoveCard move={upcomingMove} variant="large" cubeSize={cubeSize} />
         </div>
@@ -157,7 +172,7 @@ export function StepViewer({
         </button>
         <button
           type="button"
-          onClick={() => onStepChange(currentStep - 1)}
+          onClick={() => onStepChange(from - 1)}
           disabled={atStart}
           aria-label={t('player.aria.prev')}
           className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-slate-200 text-slate-600 enabled:hover:bg-slate-50 disabled:opacity-40 dark:border-slate-700 dark:text-slate-300 dark:enabled:hover:bg-slate-800"
@@ -175,7 +190,7 @@ export function StepViewer({
         </button>
         <button
           type="button"
-          onClick={() => onStepChange(currentStep + 1)}
+          onClick={() => onStepChange(from + 1)}
           disabled={atEnd}
           aria-label={t('player.aria.next')}
           className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-slate-200 text-slate-600 enabled:hover:bg-slate-50 disabled:opacity-40 dark:border-slate-700 dark:text-slate-300 dark:enabled:hover:bg-slate-800"

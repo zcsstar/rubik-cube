@@ -20,7 +20,8 @@ export function LocaleSwitcher({ className }: LocaleSwitcherProps) {
       <select
         value={locale}
         onChange={(e) => setLocale(e.target.value as Locale)}
-        className="bg-transparent text-xs outline-none"
+        // Taller than it looks, so a finger finds it.
+        className="-my-3 bg-transparent py-3 text-xs outline-none"
       >
         {SUPPORTED_LOCALES.map((l) => (
           <option key={l} value={l}>

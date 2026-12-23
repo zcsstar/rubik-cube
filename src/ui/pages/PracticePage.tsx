@@ -128,13 +128,12 @@ function PracticeBody({ tutorial, size }: { tutorial: Tutorial; size: CubeSize }
             size={size}
             onMove={session.applyMove}
             onUndo={session.history.length > 0 ? session.undo : undefined}
-            disabled={!!session.animating}
           />
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={session.reset}
-              className="flex items-center gap-2 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+              className="tap flex items-center gap-2 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
             >
               <RotateCcw size={14} /> {t('practice.btn.reset')}
             </button>
@@ -142,14 +141,14 @@ function PracticeBody({ tutorial, size }: { tutorial: Tutorial; size: CubeSize }
               type="button"
               onClick={() => setCaseIndex((i) => i + 1)}
               disabled={step.cases.length <= 1}
-              className="flex items-center gap-2 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+              className="tap flex items-center gap-2 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
             >
               <Shuffle size={14} /> {t('practice.btn.nextCase')}
             </button>
             <button
               type="button"
               onClick={() => setShowAnswer((s) => !s)}
-              className="ml-auto flex items-center gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-1.5 text-sm font-medium text-amber-900 hover:bg-amber-100 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100 dark:hover:bg-amber-900"
+              className="tap ml-auto flex items-center gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-1.5 text-sm font-medium text-amber-900 hover:bg-amber-100 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100 dark:hover:bg-amber-900"
             >
               <Lightbulb size={14} />
               {showAnswer ? t('practice.btn.hideAnswer') : t('practice.btn.showAnswer')}
@@ -185,7 +184,7 @@ function StepPicker({
             type="button"
             onClick={() => onChange(s.id)}
             className={
-              'flex items-center gap-2 rounded-md border px-3 py-1.5 text-sm transition ' +
+              'tap flex items-center gap-2 rounded-md border px-3 py-1.5 text-sm transition ' +
               (active
                 ? 'border-indigo-500 bg-indigo-500 text-white shadow-sm'
                 : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800')

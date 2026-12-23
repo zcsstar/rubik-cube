@@ -11,6 +11,8 @@ import { useI18n } from '@ui/i18n/I18nProvider';
 export interface MobileStepBarProps {
   totalSteps: number;
   currentStep: number;
+  /** The step a slice rotation in progress ends on; null when there is none. */
+  landingStep: number | null;
   playing: boolean;
   onStepChange: (step: number) => void;
   onPlayingChange: (playing: boolean) => void;
@@ -19,13 +21,16 @@ export interface MobileStepBarProps {
 export function MobileStepBar({
   totalSteps,
   currentStep,
+  landingStep,
   playing,
   onStepChange,
   onPlayingChange,
 }: MobileStepBarProps) {
   const { t } = useI18n();
-  const atStart = currentStep <= 0;
-  const atEnd = currentStep >= totalSteps;
+  // The buttons count from where the cube is about to be, so quick taps add up.
+  const from = landingStep ?? currentStep;
+  const atStart = from <= 0;
+  const atEnd = from >= totalSteps;
 
   return (
     <div
@@ -47,7 +52,7 @@ export function MobileStepBar({
       </button>
       <button
         type="button"
-        onClick={() => onStepChange(currentStep - 1)}
+        onClick={() => onStepChange(from - 1)}
         disabled={atStart}
         aria-label={t('player.aria.prev')}
         className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-slate-200 text-slate-600 enabled:hover:bg-slate-50 disabled:opacity-40 dark:border-slate-700 dark:text-slate-300 dark:enabled:hover:bg-slate-800"
@@ -65,7 +70,7 @@ export function MobileStepBar({
       </button>
       <button
         type="button"
-        onClick={() => onStepChange(currentStep + 1)}
+        onClick={() => onStepChange(from + 1)}
         disabled={atEnd}
         aria-label={t('player.aria.next')}
         className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-slate-200 text-slate-600 enabled:hover:bg-slate-50 disabled:opacity-40 dark:border-slate-700 dark:text-slate-300 dark:enabled:hover:bg-slate-800"

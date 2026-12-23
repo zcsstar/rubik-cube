@@ -77,25 +77,16 @@ export function usePracticeSession(
     setAnimating(null);
   }, []);
 
-  const applyMove = useCallback(
-    (move: Move) => {
-      // Skip incoming moves while we're already mid-animation; the user can
-      // queue many quickly but they'll feel jerky if interrupted. Force the
-      // current animation to its end first.
-      if (animating) {
-        setAnimating(null);
-      }
-      setHistory((prev) => {
-        const next = [...prev, move];
-        setAnimating({ move, targetHistoryLen: next.length });
-        return next;
-      });
-    },
-    [animating],
-  );
+  // A move made while the last one is still turning: that one jumps to its end.
+  const applyMove = useCallback((move: Move) => {
+    setHistory((prev) => {
+      const next = [...prev, move];
+      setAnimating({ move, targetHistoryLen: next.length });
+      return next;
+    });
+  }, []);
 
   const undo = useCallback(() => {
-    setAnimating(null);
     setHistory((prev) => {
       if (prev.length === 0) return prev;
       const next = prev.slice(0, -1);

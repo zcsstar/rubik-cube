@@ -17,23 +17,28 @@ this doc, not the guided flow.
 
 1. **Free order.** The user shoots the 6 faces in any order. No "now show
    me the white face" sequence — kids hold the cube however they're holding
-   it and shoot what's in front of the camera. Whatever a face's rotation
-   was at capture time, the resolver figures it out at the end.
+   it and shoot what's in front of the camera. Which face it is, how it was
+   turned and which colours were misread are worked out at the end.
 2. **Visual over verbal.** Diagrams, swatches, and live previews beat text.
-   The cross-net (3×3) and capture strip (2×2) show progress at a glance
-   without anyone reading a sentence.
+   The cross-net shows progress at a glance without anyone reading a
+   sentence.
 3. **Explicit confirmation, never auto-advance.** Every capture has a
    "Use this face" tap. Auto-advancing rushes users who want to glance at
    the preview, and a single mis-timed tap doesn't compound into a stuck
    sequence. (The original 3×3 flow had a 1.8 s auto-advance — kids
    universally found it too fast, and we removed it.)
-4. **Recoverable at every stage.** Per-face retake on the preview;
-   per-face retake from the resolver-failure screen; manual-edit escape
-   hatch into `ColorInputNet` for the irreducible-failure case. The user
-   should never feel "stuck and have to start over."
+4. **Recoverable at every stage.** Tap a face in the net to look at its photo
+   again and retake it; the failure screen marks the photos to look at first;
+   manual-edit escape hatch into `ColorInputNet` for the irreducible-failure
+   case. The user should never feel "stuck and have to start over."
 5. **No reading required for the happy path.** All required UI text is
    visible, but the flow should be completable by tapping the obvious big
    button each step.
+6. **What is in the frame is what is read.** The colours come from the part
+   of the picture inside the guide on the screen
+   ([`videoBehind`](../src/core/cameraIntake/videoBehind.ts)), because that is
+   what the user lined the cube up with. The preview shows that crop with the
+   colour that was read on top of each sticker.
 
 ## Component anatomy
 
@@ -45,120 +50,132 @@ this doc, not the guided flow.
 │         live camera video                   │
 │         with framing grid overlay           │ <- size×size grid lines
 │                                             │
-│         (or capture preview overlay,        │
-│          or resolving spinner,              │
+│         (or photo preview,                  │
+│          or "piecing together" spinner,     │
+│          or "which one is your cube?",      │
 │          or error overlay)                  │
 │                                             │
 ├─────────────────────────────────────────────┤
-│  progress visual (cross-net or strip)       │ <- shown live + preview
-│  action buttons                             │ <- size-aware
+│  cross-net of the six photos                │ <- shown live + preview
+│  action buttons                             │
 └─────────────────────────────────────────────┘
 ```
+
+A slot of the net is only a place for a photo: it says nothing about where
+the face belongs on the cube.
 
 ### Stages (`Stage` state machine)
 
 | Stage         | Shown to user                                                        |
 |---------------|----------------------------------------------------------------------|
-| `init`        | Brief — before camera permission is resolved.                        |
-| `denied`      | "Camera permission denied" + Cancel.                                 |
-| `unsupported` | "Browser does not support camera" + Cancel.                          |
-| `live`        | Video + framing grid + Capture button. Progress visual at bottom.    |
-| `preview`     | Just-captured face shown as a correction grid. Retake / Confirm.     |
-| `resolving`   | Spinner while the resolver enumerates rotations. Typically 50ms–3s.  |
-| `error`       | Resolver failed. Tappable face list + manual-edit escape.            |
+| `init`        | The camera is starting. The controls are already there; “Starting the camera…” only after 0.8 s. |
+| `denied`      | No access to the camera: how to allow it. Paint my cube · Cancel.    |
+| `unsupported` | No camera here. Paint my cube · Cancel.                              |
+| `failed`      | It didn't start (in use, too slow). Try again · Paint my cube · Cancel. |
+| `live`        | Video + framing grid + Capture button. Net at the bottom.            |
+| `preview`     | A photo with the colours read from it. Tap a sticker to correct it.  |
+| `resolving`   | Spinner while the photos are put together. Mostly well under 0.5 s.  |
+| `choose`      | The photos fit more than one cube: tap yours (`WhichCube`).          |
+| `error`       | The photos fit no cube. What is wrong, the photos to look at first (marked), manual-edit escape. |
 
-### Bottom action row (size-aware)
+Coming back to the app starts the camera again (a phone takes it away from an
+app in the background), and gets out of `denied` once access was allowed.
 
-| State                             | Actions                                                                  |
-|-----------------------------------|--------------------------------------------------------------------------|
-| `live`, not all 6 captured        | **Capture** (primary) · flip-camera                                      |
-| `live`, all 6 captured            | **Done** (emerald) — kicks off resolver                                  |
-| `preview` (3×3 only)              | Retake · Wrong face? · **Use this face**                                 |
-| `preview` (2×2 / centreless)      | Retake · **Use this face**  (no Wrong face? — no slot identity)          |
-| `preview`, Wrong face? expanded   | 6 URFDLB swatch buttons + Cancel (3×3 only)                              |
-| `error`                           | Tappable face list (retake one) + Edit manually                          |
+### Bottom action row
+
+| State                     | Actions                                             |
+|---------------------------|-----------------------------------------------------|
+| `live`, not all 6 taken   | **Capture** (primary) · switch camera               |
+| `live`, all 6 taken       | **Solve this cube** (emerald) — puts them together  |
+| `preview`                 | Retake · **Use this face**                          |
+
+### After the camera
+
+The solution comes right up; there is no page to confirm the cube on. Only when
+the result is in doubt (`isCertain` says no: three or more stickers were read
+differently, or were close calls) does the user get the sticker net
+(`ColorInputNet`) first, with those stickers marked. Up to two are settled by
+the rest of the cube, as cubes differ in at least three stickers. Of 5,119
+simulated scans of random 3×3 cubes (even to very poor light, some with a logo
+on the white centre), 3,480 went straight through and none of those was wrong.
+In ordinary light it is nine in ten.
+
+For the rare miss, the picture of the user's own cube has **Colours wrong?** in
+its corner. It opens the same net with the cube as it is on screen at that
+moment, so it also works halfway through the solution.
 
 ## Size-specific differences
 
-There are exactly **three** places where the flow branches on cube size.
-Anything more than this is a smell and should probably be refactored back
-to the shared path.
+The flow is the same for every size. Only two things differ:
 
-| Concern                       | 3×3 (centred sizes)                              | 2×2 (no centre)                                  |
-|-------------------------------|--------------------------------------------------|--------------------------------------------------|
-| Face identification           | Centre sticker classifier (W→U, G→F, …)          | Sequential — 1st capture goes to slot 0, etc.    |
-| "Centre is {colour}" preview  | Yes, with swatch + coloured colour-name          | No — instead show "Face N of 6"                  |
-| "Wrong face?" reassign picker | Yes — picks URFDLB slot, re-centres sticker      | N/A — no slot identity to reassign to            |
-| Progress visual               | Cross-net at canonical slot positions            | Linear strip of 6 thumbnails in capture order    |
-| Error-screen retake list      | 6 colour swatches keyed by face letter           | 6 thumbnails keyed by sequence number            |
+| Concern                 | 3×3 (centred sizes)                      | 2×2 (no centre)                              |
+|-------------------------|------------------------------------------|----------------------------------------------|
+| How the result is held  | White centre on top, green in front      | White-red-green corner facing you, white up  |
+| `WhichCube` says so     | `camera.which.front3` / `back3`          | `camera.which.front2` / `back2`              |
 
-A 4×4 with movable centres falls into the **2×2 category** (no centre
-identity), not the 3×3 category. The 4×4 component will reuse the
-centreless branches once the 4×4 solver ships.
+## Decoder contract
 
-## Resolver contract
-
-The capture component is dumb; the resolver in [`core/cameraIntake/`](../src/core/cameraIntake/)
-does the work. Each size has its own resolver:
-
-- [`resolveOrientation3x3`](../src/core/cameraIntake/resolveOrientation.ts) —
-  fixed-centre input, enumerates 4⁶ = 4096 per-face rotations, picks the
-  unique solvable one.
-- [`resolveOrientation2x2`](../src/core/cameraIntake/resolveOrientation.ts) —
-  no centre input, enumerates 6! × 4⁶ ≈ 2.95M face-slot × rotation
-  combinations, returns the first solvable one (2×2 has 24
-  rotation-equivalent representations of the same physical cube; the
-  solver handles all of them).
-
-Both return:
+The capture component is dumb; [`decodeScan`](../src/core/cameraIntake/decodeScan.ts)
+does the work. It gets the six photos as measured colours (not letters) plus
+the stickers the user corrected, and looks for the real cube that explains
+them best: every corner and edge there once, in an arrangement that turning
+can solve. So a misread sticker is put right instead of failing the scan, and
+a cube that can't be solved never reaches the solver.
 
 ```typescript
-type ResolveResult =
-  | { ok: true; facelets: string }
-  | { ok: false; reason: 'no_valid_orientation' | 'ambiguous' };
+type ScanResult =
+  | { ok: true; cubes: { facelets: string; unsure: number[] }[] }
+  | { ok: false; reason: 'same_face' | 'misread' | ReachabilityProblem; faces: number[]; facelets: string };
 ```
 
-The UI maps `no_valid_orientation` and `ambiguous` to slightly different
-error copy but both lead to the same retake-or-manual-edit recovery.
+- **More than one cube** is normal for a cube a few turns from solved: after
+  one turn of the right side, the same six photos also show a turned left
+  side. No retake can tell those apart, so the user picks.
+- **`unsure`** are the stickers that were read differently or were a close
+  call. The net marks them. `isCertain` goes by how many there are.
+- **`faces`** are the photos to look at first; **`facelets`** is what the
+  camera read, for the manual-edit escape.
 
 ## Implementation rules
 
 - **Don't add a "Skip"/"Next" auto-advance.** It will be wrong for some
   users. Explicit confirmation is correct.
 - **Don't put orientation hints in the camera UI.** The whole point of
-  the resolver is that the user doesn't have to hold the cube any
+  the decoder is that the user doesn't have to hold the cube any
   specific way. If something looks like it wants an orientation hint, the
-  resolver isn't doing its job.
-- **Don't conflate retake with re-shooting.** Retake = discard, return to
-  live. Re-shooting the same logical face (3×3) = silently overwrites the
-  previous capture in that slot; this is fine and expected.
-- **Use `setTimeout(..., 0)` before calling the resolver** so the spinner
-  actually paints. The resolver is synchronous and CPU-bound; without the
-  defer the spinner state never reaches the DOM.
+  decoder isn't doing its job. (`WhichCube` is the one exception: there the
+  cube has to be held as shown to compare it.)
+- **A retake keeps the old photo until there is a new one.**
+- **Wait for [`nextPaint()`](../src/ui/nextPaint.ts) before calling the
+  decoder** so the spinner actually paints. The decoder is synchronous and
+  CPU-bound; without the wait the spinner never reaches the screen.
+- **Test with real photos' colours.** Phone cameras show orange as a reddish
+  hue (12–15°) and everything darker than the WCA colours;
+  [`stickerColor.ts`](../src/core/colorRecognition/stickerColor.ts) compares
+  hue and saturation and leaves brightness out.
 - **Lock body scroll on mount** (`document.body.style.overflow = 'hidden'`).
   Without it iOS lets scroll bleed through the fullscreen overlay.
-- **Sticker correction grid taps cycle through URFDLB.** The 3×3 centre
-  cell is non-tappable (centre identity is locked; "Wrong face?" is for
-  changing it).
+- **Tapping a sticker in the preview goes to the next colour** (URFDLB
+  order), the centre included. The decoder takes corrected stickers as
+  certain.
 
 ## Adding a new size to the free flow
 
 To extend `CameraCaptureFree` to a new cube size:
 
-1. Write `resolveOrientation{N}x{N}` in `core/cameraIntake/`. Match the
-   `ResolveResult` shape. Add unit tests covering solved, scrambled
-   (with face rotations / shuffled order), wrong-sticker, wrong-count
-   inputs.
-2. Pick the identification branch: does this size have *fixed* face
-   centres? If yes, treat as a 3×3-style size. If no (movable centres
-   or no centres at all), treat as a 2×2-style size.
+1. Teach `decodeScan` the size: which stickers make up its corners, edges
+   and centres (`cube/pieces.ts`), and what "turning can solve it" means.
+   Add unit tests covering solved, nearly solved and scrambled cubes with
+   the photos turned and shuffled, misread stickers, a face shot twice.
+2. Pick how the result is held: does this size have *fixed* face centres?
+   If yes, as a 3×3. If no (movable centres or no centres at all), as a 2×2.
 3. Plumb the size through `CameraCaptureFree`'s `size: 2 | 3` prop type.
    Update the dispatcher (`CameraCapture.tsx`) to route the new size to
    `CameraCaptureFree`.
-4. Add the size's framing-grid dimensions if the framing overlay needs
-   them (currently `width: 'min(70vw, ...)'` works for both 2×2 and 3×3
-   at typical phone sizes; larger cubes may need adjusting).
+4. Check the framing grid (`width: 'min(70vw, …)'` works for 2×2 and 3×3 at
+   typical phone sizes; larger cubes may need adjusting) and the size of the
+   cells in the net.
 
 Avoid adding a new "guided" mode for a new size. The free flow is the
-canonical UX; if a size doesn't fit, the *resolver* needs more work, not
+canonical UX; if a size doesn't fit, the *decoder* needs more work, not
 the UI.

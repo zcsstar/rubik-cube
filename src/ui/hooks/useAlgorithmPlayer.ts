@@ -70,17 +70,14 @@ export function useAlgorithmPlayer(
   const requestStep = useCallback(
     (newStep: number) => {
       const clamped = Math.max(0, Math.min(algorithm.length, newStep));
-      if (clamped === step) return;
-      if (animating) {
-        setStep(animating.targetStep);
-        setAnimating(null);
-      }
-      const baseStep = animating ? animating.targetStep : step;
+      const baseStep = animating?.targetStep ?? step;
+      setAnimating(null);
       if (Math.abs(clamped - baseStep) !== 1) {
         setStep(clamped);
         return;
       }
       const move = clamped > baseStep ? algorithm[baseStep]! : invertMove(algorithm[clamped]!);
+      setStep(baseStep);
       setAnimating({ move, targetStep: clamped });
     },
     [step, algorithm, animating],

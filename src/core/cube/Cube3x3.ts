@@ -4,6 +4,7 @@ import { totalStickers } from './ICube';
 import type { Move } from './moves';
 import { isFaceLetter, moveToString } from './moves';
 import type { FaceLetter } from './colors';
+import { readPieces } from './pieces';
 
 /**
  * 3x3 cube. Internal state delegates to the `cubejs` package, which uses cubie-level
@@ -31,6 +32,11 @@ export class Cube3x3 implements ICube {
   static fromFacelets(facelets: string): Cube3x3 {
     if (facelets.length !== 54) {
       throw new Error(`3x3 facelet string must be 54 chars, got ${facelets.length}`);
+    }
+    // cubejs swaps pieces it can't read for solved ones without a word.
+    const { corners, edges } = readPieces(3, facelets);
+    if (corners.includes(null) || edges.includes(null)) {
+      throw new Error('3x3 facelet string has pieces that no cube has');
     }
     const c = CubeJS.fromString(facelets);
     return new Cube3x3(c);

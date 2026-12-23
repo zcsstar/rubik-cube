@@ -76,7 +76,23 @@ the WebView and our CSS each add the inset).
 WKWebView when `NSCameraUsageDescription` is present in
 [`ios/App/App/Info.plist`](ios/App/App/Info.plist). Without it the
 whole `mediaDevices` object is undefined and the in-app camera
-component reports "your browser does not support camera access".
+component says the camera isn't available here.
+
+### Android Camera permission
+[`AndroidManifest.xml`](android/app/src/main/AndroidManifest.xml) must
+declare `android.permission.CAMERA`; Capacitor asks for it when the page
+calls `getUserMedia`. Without it Android refuses at once, with no prompt
+(1.0.13 and earlier shipped like that). The camera is
+`android:required="false"`, or Play hides the app from devices without one.
+
+### Phones stay upright
+A phone lying on its side has no room for the cube and its moves together
+(owner, 2026-12-23). iOS: `UISupportedInterfaceOrientations` in
+[`Info.plist`](ios/App/App/Info.plist) is portrait only; the `~ipad` list keeps
+all four, which iPad multitasking needs. Android:
+[`MainActivity.java`](android/app/src/main/java/com/cheez/cubist/MainActivity.java)
+asks for portrait below 600dp on the short side, as the manifest can't tell a
+phone from a tablet.
 
 ### Xcode version on the runner
 macos-26 ships every Xcode 26.x including unreleased seeds. App Store
@@ -91,11 +107,16 @@ beta seed marker like `17F5022i`).
 banner adds only the system-bar inset Capacitor leaves to the page (none
 when Capacitor lifts the WebView above the bars, the bar height when the
 WebView runs edge-to-edge), and iOS pins the banner to the safe-area guide.
-So `showBottomBanner` in [`src/ads/admob.ts`](src/ads/admob.ts) passes the
+So `askForBanner` in [`src/ads/admob.ts`](src/ads/admob.ts) passes the
 tab-bar height alone as `margin`, and the banner sits right on the tab bar
 on both platforms. 8.0 needed a local patch for this (removed with the
 upgrade, 2026-11); after any plugin bump, check on a device that the banner
 still touches the tab bar and the page's footer scrolls clear of it.
+
+Which pages have the banner goes by the route
+([`useBottomBanner`](src/ads/useBottomBanner.ts), used once in `App.tsx`).
+On iOS `removeBanner` can't stop an ad that is still loading: it goes up when
+it arrives. So the size listener removes it again if the page has no banner.
 
 ### Cloudflare Web Analytics gate
 [`index.html`](index.html) loads the CF Analytics beacon but only when
@@ -177,7 +198,8 @@ with the owner's other apps. Keep live ads for Production.
 |---|---|
 | iOS app launches into blank white screen | Vite base path leaked GH Pages prefix (`DEPLOY_TARGET` regression) |
 | iOS app has big white band above the header | `ios.contentInset` not `'never'` in `capacitor.config.ts` |
-| In-app camera says "browser does not support" | `NSCameraUsageDescription` missing from Info.plist |
+| In-app camera says it isn't available (iOS) | `NSCameraUsageDescription` missing from Info.plist |
+| Camera refused on Android without a prompt | `CAMERA` missing from `AndroidManifest.xml` |
 | `Could not create another Distribution certificate` | match repo wiped or cert revoked manually; restore via fresh match run |
 | `Error cloning certificates git repo` | `MATCH_GIT_BASIC_AUTHORIZATION` malformed (trailing newline) or PAT expired |
 | `Unsupported SDK or Xcode version` (90534) | Beta-seed Xcode picked; check the "Select Xcode" step's build-suffix filter |

@@ -1,9 +1,10 @@
-import { Suspense, lazy } from 'react';
-import { Routes, Route, Link } from 'react-router-dom';
+import { Suspense, lazy, useLayoutEffect } from 'react';
+import { Routes, Route, Link, useLocation, useNavigationType } from 'react-router-dom';
 import { Logo } from '@ui/components/Logo';
 import { LocaleSwitcher } from '@ui/components/LocaleSwitcher/LocaleSwitcher';
 import { BottomTabBar } from '@ui/components/BottomTabBar/BottomTabBar';
 import { useI18n } from '@ui/i18n/I18nProvider';
+import { useBottomBanner } from '@/ads/useBottomBanner';
 
 const HomePage = lazy(() =>
   import('@ui/pages/HomePage').then((m) => ({ default: m.HomePage })),
@@ -28,8 +29,22 @@ function PageFallback() {
   return <div className="mx-auto max-w-5xl px-4 py-10" aria-busy="true" />;
 }
 
+/**
+ * A page opens at its top, not at the place the last one was scrolled to.
+ * Going back is left to the browser, which returns to where that page was.
+ */
+function useOpenAtTop(): void {
+  const { pathname } = useLocation();
+  const how = useNavigationType();
+  useLayoutEffect(() => {
+    if (how !== 'POP') window.scrollTo(0, 0);
+  }, [pathname]);
+}
+
 function Layout({ children }: { children: React.ReactNode }) {
   const { t } = useI18n();
+  useOpenAtTop();
+  useBottomBanner();
   return (
     <div
       className="min-h-full flex flex-col"
@@ -44,7 +59,7 @@ function Layout({ children }: { children: React.ReactNode }) {
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-2.5">
           <Link
             to="/"
-            className="flex items-center gap-2 text-slate-900 dark:text-slate-50"
+            className="tap flex items-center gap-2 text-slate-900 dark:text-slate-50"
             aria-label={t('app.title')}
           >
             <Logo size={28} />
@@ -60,7 +75,7 @@ function Layout({ children }: { children: React.ReactNode }) {
         <span>{t('app.footer.line', { year: new Date().getFullYear() })}</span>
         <Link
           to="/privacy"
-          className="text-slate-500 hover:text-slate-700 dark:text-slate-500 dark:hover:text-slate-300"
+          className="tap text-slate-500 hover:text-slate-700 dark:text-slate-500 dark:hover:text-slate-300"
         >
           {t('app.footer.privacy')}
         </Link>

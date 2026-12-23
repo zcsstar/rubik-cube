@@ -1,4 +1,4 @@
-import type { ISolver } from './ISolver';
+import { SolveError, type ISolver } from './ISolver';
 import type { ICube } from '../cube/ICube';
 import type { Move, MoveModifier } from '../cube/moves';
 import type { FaceLetter } from '../cube/colors';
@@ -31,7 +31,7 @@ export class Solver2x2Optimal implements ISolver {
     if (cube.isSolved()) return [];
     const corners = cornersFromFacelets(cube.toFaceletString());
     if (!corners) {
-      throw new Error('2x2 state is invalid: stickers do not form valid corners.');
+      throw new SolveError('unsolvable', '2x2 state is invalid: stickers do not form valid corners.');
     }
     return solveCorners(corners).map(toMove);
   }

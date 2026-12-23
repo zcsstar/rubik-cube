@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ICube, CubeSize } from '@core/cube/ICube';
 import type { Move } from '@core/cube/moves';
 import { invertMove, movesToString } from '@core/cube/moves';
+import { SolveError } from '@core/solvers/ISolver';
 import { getSolver, type SolverFlavour } from '@core/solvers/SolverFactory';
 import { Cube2x2 } from '@core/cube/Cube2x2';
 import { Cube3x3 } from '@core/cube/Cube3x3';
+import { nextPaint } from '@ui/nextPaint';
 
 type SolveStatus = 'idle' | 'solving' | 'ready' | 'error';
 /**
@@ -34,26 +36,30 @@ export interface SolveSession {
   status: SolveStatus;
   /** Lifecycle of the solver's first-time init (background worker warm-up). */
   solverInit: SolverInitState;
-  error: string | null;
+  /** Why the last solve gave no solution; the UI has the words for it. */
+  error: SolveError['code'] | null;
   /** Non-null while a slice rotation is mid-animation. */
   animating: AnimationState | null;
+  /** `cube`, or what it will be once the running animation has ended. */
+  settled: ICube;
 
+  /** Currently selected solver flavour. */
+  flavour: SolverFlavour;
+  /** With a solution on screen, also replaces it with one in the new flavour. */
+  setFlavour: (flavour: SolverFlavour) => void;
   /**
    * Request a step change. Single-step deltas animate; jumps (reset, scrubbing
    * to a non-adjacent move) snap immediately.
    */
-  /** Currently selected solver flavour. */
-  flavour: SolverFlavour;
-  setFlavour: (flavour: SolverFlavour) => void;
   requestStep: (step: number) => void;
   /** Skip current animation immediately to its target step. */
   finishAnimation: () => void;
   setPlaying: (playing: boolean) => void;
   scramble: () => void;
-  solve: () => Promise<void>;
+  solve: () => void;
   resetToSolved: () => void;
-  /** Replace the initial cube (e.g., from user-painted state). Resets solution. */
-  setInitial: (cube: ICube) => void;
+  /** Put this cube on screen (e.g., the user's own) and solve it. */
+  solveCube: (cube: ICube) => void;
 }
 
 function newSolved(size: CubeSize): ICube {
@@ -86,10 +92,12 @@ export function useSolveSession(size: CubeSize): SolveSession {
   const [step, setStep] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [status, setStatus] = useState<SolveStatus>('idle');
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<SolveError['code'] | null>(null);
   const [animating, setAnimating] = useState<AnimationState | null>(null);
-  const [flavour, setFlavour] = useState<SolverFlavour>('fast');
+  const [flavour, setFlavourState] = useState<SolverFlavour>('fast');
   const [solverInit, setSolverInit] = useState<SolverInitState>('idle');
+  /** Goes up whenever the solution being worked out is no longer wanted. */
+  const latest = useRef(0);
 
   // Kick off solver init as soon as a session for this size mounts. Init
   // is the slow part (worker warming up Kociemba tables); we want the spinner
@@ -119,6 +127,10 @@ export function useSolveSession(size: CubeSize): SolveSession {
     if (solution.length === 0) return initial;
     return initial.applyAll(solution.slice(0, step));
   }, [initial, solution, step]);
+  const settled = useMemo(
+    () => (animating ? initial.applyAll(solution.slice(0, animating.targetStep)) : cube),
+    [animating, initial, solution, cube],
+  );
 
   const finishAnimation = useCallback(() => {
     setAnimating((cur) => {
@@ -129,17 +141,15 @@ export function useSolveSession(size: CubeSize): SolveSession {
 
   const requestStep = useCallback(
     (newStep: number) => {
+      // Another solution is on its way, for the cube as it is now.
+      if (status === 'solving') return;
       const clamped = Math.max(0, Math.min(solution.length, newStep));
-      if (clamped === step) return;
       // If an animation is already running, finish it instantly to avoid a
       // backlog of half-played slice rotations.
-      if (animating) {
-        setStep(animating.targetStep);
-        setAnimating(null);
-      }
-      const baseStep = animating ? animating.targetStep : step;
+      const baseStep = animating?.targetStep ?? step;
+      setAnimating(null);
       if (Math.abs(clamped - baseStep) !== 1) {
-        // Multi-step jump: snap, no animation.
+        // Multi-step jump (or already there): snap, no animation.
         setStep(clamped);
         return;
       }
@@ -147,51 +157,14 @@ export function useSolveSession(size: CubeSize): SolveSession {
         clamped > baseStep
           ? solution[baseStep]!
           : invertMove(solution[clamped]!);
+      setStep(baseStep);
       setAnimating({ move, targetStep: clamped });
     },
-    [step, solution, animating],
+    [step, solution, animating, status],
   );
 
-  const scramble = useCallback(() => {
-    setInitialState(newRandom(size));
-    setSolution([]);
-    setStep(0);
-    setPlaying(false);
-    setStatus('idle');
-    setError(null);
-    setAnimating(null);
-  }, [size]);
-
-  const solve = useCallback(async () => {
-    setStatus('solving');
-    setError(null);
-    setPlaying(false);
-    setAnimating(null);
-    try {
-      const solver = getSolver(size, flavour);
-      const moves = await solver.solve(initial);
-      setSolution(moves);
-      setStep(0);
-      setStatus('ready');
-      // eslint-disable-next-line no-console
-      console.debug('[solve]', size + 'x' + size, flavour, '→', movesToString(moves), `(${moves.length} moves)`);
-    } catch (e) {
-      setStatus('error');
-      setError(e instanceof Error ? e.message : String(e));
-    }
-  }, [initial, size, flavour]);
-
-  const resetToSolved = useCallback(() => {
-    setInitialState(newSolved(size));
-    setSolution([]);
-    setStep(0);
-    setPlaying(false);
-    setStatus('idle');
-    setError(null);
-    setAnimating(null);
-  }, [size]);
-
   const setInitial = useCallback((c: ICube) => {
+    latest.current++;
     setInitialState(c);
     setSolution([]);
     setStep(0);
@@ -200,6 +173,60 @@ export function useSolveSession(size: CubeSize): SolveSession {
     setError(null);
     setAnimating(null);
   }, []);
+  const scramble = useCallback(() => setInitial(newRandom(size)), [setInitial, size]);
+  const resetToSolved = useCallback(() => setInitial(newSolved(size)), [setInitial, size]);
+
+  const run = useCallback(
+    async (from: ICube, by: SolverFlavour) => {
+      const id = ++latest.current;
+      setStatus('solving');
+      setError(null);
+      setPlaying(false);
+      setAnimating(null);
+      // Not every solver has a worker to run in.
+      await nextPaint();
+      try {
+        const moves = await getSolver(size, by).solve(from);
+        if (id !== latest.current) return;
+        // Together, so a solution on screen stays until there is another.
+        setInitialState(from);
+        setSolution(moves);
+        setStep(0);
+        setStatus('ready');
+        // eslint-disable-next-line no-console
+        console.debug('[solve]', size + 'x' + size, by, '→', movesToString(moves), `(${moves.length} moves)`);
+      } catch (e) {
+        if (id !== latest.current) return;
+        // eslint-disable-next-line no-console
+        console.error('[solve]', from.toFaceletString(), e);
+        setStatus('error');
+        setError(e instanceof SolveError ? e.code : 'failed');
+      }
+    },
+    [size],
+  );
+
+  const solve = useCallback(() => void run(initial, flavour), [run, initial, flavour]);
+
+  const solveCube = useCallback(
+    (c: ICube) => {
+      setInitial(c);
+      if (!c.isSolved()) void run(c, flavour);
+    },
+    [setInitial, run, flavour],
+  );
+
+  const setFlavour = useCallback(
+    (f: SolverFlavour) => {
+      if (f === flavour) return;
+      setFlavourState(f);
+      if (status === 'idle') return;
+      // Go on from the cube on screen: the user may be turning theirs along.
+      if (animating) setStep(animating.targetStep);
+      void run(settled.isSolved() ? initial : settled, f);
+    },
+    [flavour, status, animating, settled, initial, run],
+  );
 
   return {
     cube,
@@ -212,6 +239,7 @@ export function useSolveSession(size: CubeSize): SolveSession {
     solverInit,
     error,
     animating,
+    settled,
     flavour,
     setFlavour,
     requestStep,
@@ -220,6 +248,6 @@ export function useSolveSession(size: CubeSize): SolveSession {
     scramble,
     solve,
     resetToSolved,
-    setInitial,
+    solveCube,
   };
 }

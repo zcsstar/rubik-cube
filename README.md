@@ -9,22 +9,21 @@ Phase 3 wraps it in Capacitor for iOS/Android.
 | Feature                                  | State           |
 | ---------------------------------------- | --------------- |
 | 3×3 solver (Kociemba)                    | ✅ ready        |
-| 2×2 solver (3×3 corner-only embedding)   | ✅ ready        |
+| 2×2 solver (optimal, at most 11 turns)   | ✅ ready        |
 | 4×4 cube model (`Cube4x4`)               | ✅ ready (96-sticker state, programmatic permutation generator handles outer + wide + slice + rotation moves; round-trip tested over 200 random sequences) |
 | 4×4 reduction solver                     | ⏳ pending (centres → edges → 3×3) |
 | 3D cube viewer (rotatable)               | ✅ ready        |
 | Animated slice rotation per move         | ✅ ready        |
 | Visual `MoveCard` (face icon + arrow + plain-English) | ✅ ready |
-| Color input — 2D unfolded net painter    | ✅ ready (with sticker-count + centre validation) |
+| Color input — 2D unfolded net painter    | ✅ ready (says why a cube can't be solved: wrong counts, impossible or repeated pieces, a twisted corner, a flipped edge, two swapped pieces) |
 | Phase analysis (Kociemba two-phase split: Set-up → Finish) | ✅ ready |
 | Beginner-method tutorial pages (3×3 LBL, 2×2 Ortega) | ✅ ready at `/learn/3` and `/learn/2` |
 | Multi-language UI (English + 简体中文)    | ✅ ready (locale switcher in navbar; tutorials translated) |
-| Camera color recognition (HSV nearest-neighbour + multi-sample averaging + K-means refinement) | ✅ ready (each Capture press averages 4 frames over ~150 ms; after all six faces, K-means re-clusters all patches into 6 groups anchored to WCA references for cross-face lighting consistency) |
+| Camera color recognition | ✅ ready (six photos in any order, any way up; colours compared by hue and saturation; `decodeScan` finds the real cube that explains all six best, so a misread sticker is put right; the solution follows at once, or a last look at the stickers when three or more are in doubt) |
 | PWA install + offline support              | ✅ ready (installable on iOS / Android / desktop; works offline after first visit) |
 | Practice mode (try a tutorial case yourself) | ✅ ready at `/practice/3` and `/practice/2` (cube starts in a case state, user inputs moves with the on-screen pad, app validates when solved) |
 | Beginner-method solver flavour (3×3 LBL with phase labels) | ✅ ready (toggle "Beginner / Fast" on the Solve 3×3 page; output is grouped into Cross / First layer / Middle layer / Last layer with per-phase move chunks) |
 | True LBL solver (auto-solves a user's cube via beginner method) | ⏳ pending — pattern-recognition for ~20 cases across 7 stages; current `Solver3x3Kociemba` is faster, the tutorial pages teach the method |
-| Camera color recognition                 | ⏳ deferred to Phase 2 |
 
 ## Run
 
@@ -65,7 +64,8 @@ a new file, no UI edits.
 src/
   core/                       # Pure TS, no React, no DOM
     cube/      ICube, Cube2x2, Cube3x3, moves, colors, validate
-    solvers/   ISolver, SolverFactory, Solver3x3Kociemba, Solver2x2BFS
+    solvers/   ISolver, SolverFactory, Solver3x3Kociemba, Solver2x2Optimal
+    colorRecognition/, cameraIntake/   camera pictures → colours → cube
   ui/
     components/ CubeViewer3D, StepViewer, Logo
     hooks/      useSolveSession
@@ -75,11 +75,12 @@ src/
 ### Solver strategy
 
 * **3×3** — wraps `cubejs` (MIT) which implements Kociemba two-phase. Solutions
-  ≤22 moves, ~10–400 ms after a one-time ~1 s pruning-table init.
-* **2×2** — embeds the 24-sticker 2×2 state into a 54-sticker 3×3 state where
-  edges and centres are already solved, then delegates to the 3×3 solver. Same
-  moves apply to the 2×2 because face turns coincide. Solutions are typically
-  12–18 moves; not optimal for 2×2, but always correct and free.
+  ≤22 moves, ~10–400 ms after a one-time ~1 s pruning-table init. A cube at most
+  seven turns from solved gets its shortest solution instead (`shortSolve`).
+  `cubejs` searches forever on a cube that can't be solved, so those are
+  refused before they reach it (`cube/validate.ts`).
+* **2×2** — `Solver2x2Optimal` finds a shortest solution (at most 11 turns) with
+  IDA* over exact distance tables, in milliseconds.
 * **4×4** — `Solver4x4Reduction` is the planned drop-in: pair centres → pair
   edges → run 3×3 solver with parity fix-ups. Not yet implemented.
 
@@ -95,7 +96,6 @@ src/
   for the actual move sequence and *label* milestones after the fact. A true
   LBL solver would emit longer but pedagogically straighter solutions; out of
   scope this iteration.
-* Camera-based colour recognition for ColorInputNet.
 
 The architecture deliberately leaves these as drop-in additions: the
 `ICube` / `ISolver` interfaces and the generic `StepViewer` + phase metadata
@@ -118,11 +118,9 @@ Tracked here so we don't forget. Roughly in priority order.
   labels so the user can correlate moves to tutorial steps. A *fully*
   trigger-based LBL (one that emits R U R' U' explicitly per corner)
   is still a separate, larger project.
-* ~~**Camera color recognition robustness**~~ ✅ improved with
-  multi-sample frame averaging (per Capture press) plus K-means
-  cross-face refinement. A TensorFlow.js model trained on real cube
-  photos would still help in genuinely tough lighting (very dim,
-  very warm) — flagged as a future bundle-cost trade-off.
+* ~~**Camera color recognition robustness**~~ ✅ reads only what is inside
+  the guide, compares hue and saturation, and lets the rules of a real cube
+  settle the doubtful stickers (see `docs/camera-capture-ux.md`).
 * **`Cube4x4` + `Solver4x4Reduction`** — full 4×4 mechanics (96
   stickers, wide moves) plus the centres → edges → 3×3 reduction
   solver with parity fix-ups.

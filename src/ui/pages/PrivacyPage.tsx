@@ -117,9 +117,9 @@ export function PrivacyPage() {
       <Section title="Permissions the app may request">
         <ul className="ml-5 list-disc space-y-1">
           <li>
-            <strong>Camera</strong> — only when you tap the &quot;Scan&quot;
-            button to read your cube&apos;s colours. Frames stay on the device
-            and are discarded as soon as the scan completes.
+            <strong>Camera</strong> — only when you tap &quot;Use camera&quot;
+            to read your cube&apos;s colours. Frames stay on the device and are
+            discarded as soon as the scan completes.
           </li>
           <li>
             <strong>Network</strong> — used to load the app on first install

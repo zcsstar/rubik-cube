@@ -4,7 +4,6 @@ import type { CubeSize } from '@core/cube/ICube';
 import { Cube3x3 } from '@core/cube/Cube3x3';
 import { CubeViewer3D } from '@ui/components/CubeViewer3D/CubeViewer3D';
 import { useI18n } from '@ui/i18n/I18nProvider';
-import { useBottomBanner } from '@/ads/useBottomBanner';
 
 interface CubeOffer {
   size: CubeSize;
@@ -28,7 +27,6 @@ const cubeOffers: CubeOffer[] = [
 
 export function HomePage() {
   const { t } = useI18n();
-  useBottomBanner();
   const heroFacelets = Cube3x3.solved().toFaceletString();
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-10 px-4 py-10">
@@ -42,13 +40,13 @@ export function HomePage() {
           <div className="mt-2 flex flex-wrap gap-2">
             <Link
               to="/solve/3"
-              className="rounded-md bg-indigo-500 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-600"
+              className="tap rounded-md bg-indigo-500 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-600"
             >
               {t('home.cta.solve')}
             </Link>
             <Link
               to="/learn/3"
-              className="rounded-md border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+              className="tap rounded-md border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
             >
               {t('home.cta.learn')}
             </Link>
@@ -101,19 +99,19 @@ function CubeCard({ offer }: { offer: CubeOffer }) {
           <>
             <Link
               to={`/solve/${size}`}
-              className="inline-flex items-center gap-1.5 rounded-md bg-indigo-500 px-3 py-1.5 text-sm font-medium text-white shadow-sm hover:bg-indigo-600"
+              className="tap inline-flex items-center gap-1.5 rounded-md bg-indigo-500 px-3 py-1.5 text-sm font-medium text-white shadow-sm hover:bg-indigo-600"
             >
               <Sparkles size={14} /> {t('home.btn.solve')}
             </Link>
             <Link
               to={`/learn/${size}`}
-              className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+              className="tap inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
             >
               <GraduationCap size={14} /> {t('home.btn.learn')}
             </Link>
             <Link
               to={`/practice/${size}`}
-              className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+              className="tap inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
             >
               <Dumbbell size={14} /> {t('home.btn.practice')}
             </Link>

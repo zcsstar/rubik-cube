@@ -1,16 +1,16 @@
 import { useEffect } from 'react';
-import { hideBottomBanner, showBottomBanner } from './admob';
+import { useLocation } from 'react-router-dom';
+import { setBottomBanner } from './admob';
 
 /**
- * Show the bottom banner ad while the calling component is mounted, hide
- * it on unmount. No-op on the web build. Pages that should NOT show ads
- * (Solve / Practice / Camera) simply don't call this hook.
+ * The ad banner on Home and Learn, and on no other page: Solve, Practice and
+ * the camera have controls at the bottom (see admob.ts). It goes by the route,
+ * so it stays put between Home and Learn instead of loading again. No-op on
+ * the web build.
  */
 export function useBottomBanner(): void {
+  const { pathname } = useLocation();
   useEffect(() => {
-    void showBottomBanner();
-    return () => {
-      void hideBottomBanner();
-    };
-  }, []);
+    void setBottomBanner(pathname === '/' || pathname.startsWith('/learn/'));
+  }, [pathname]);
 }
